@@ -2,7 +2,10 @@ package com.example.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.example.ui.theme.AccentColorOption
+import com.example.ui.theme.GlassLevel
 import com.example.ui.theme.ThemePreference
+import com.example.ui.theme.UiStylePreset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -24,6 +27,12 @@ class StudioStorage(context: Context) {
     suspend fun loadSettings(): StudioSettings = withContext(Dispatchers.IO) {
         val themeStr = prefs.getString(KEY_THEME, ThemePreference.SYSTEM.name)
         val theme = ThemePreference.entries.firstOrNull { it.name == themeStr } ?: ThemePreference.SYSTEM
+        val styleStr = prefs.getString(KEY_UI_STYLE, UiStylePreset.ANDROID.name)
+        val uiStyle = UiStylePreset.entries.firstOrNull { it.name == styleStr } ?: UiStylePreset.ANDROID
+        val accentStr = prefs.getString(KEY_ACCENT_COLOR, AccentColorOption.CYAN.name)
+        val accent = AccentColorOption.entries.firstOrNull { it.name == accentStr } ?: AccentColorOption.CYAN
+        val glassStr = prefs.getString(KEY_GLASS_LEVEL, GlassLevel.FROSTED.name)
+        val glass = GlassLevel.entries.firstOrNull { it.name == glassStr } ?: GlassLevel.FROSTED
         val lastSync = prefs.getLong(KEY_LAST_SYNC, -1L).takeIf { it > 0L }
 
         StudioSettings(
@@ -37,6 +46,9 @@ class StudioStorage(context: Context) {
             streamingEnabled = prefs.getBoolean(KEY_STREAMING, true),
             saveHistory = prefs.getBoolean(KEY_SAVE_HISTORY, true),
             themePreference = theme,
+            uiStylePreset = uiStyle,
+            accentColor = accent,
+            glassLevel = glass,
             keyVerified = prefs.getBoolean(KEY_VERIFIED, false),
             lastSyncedAtMs = lastSync,
             githubToken = prefs.getString(KEY_GITHUB_TOKEN, "").orEmpty(),
@@ -56,6 +68,9 @@ class StudioStorage(context: Context) {
             .putBoolean(KEY_STREAMING, settings.streamingEnabled)
             .putBoolean(KEY_SAVE_HISTORY, settings.saveHistory)
             .putString(KEY_THEME, settings.themePreference.name)
+            .putString(KEY_UI_STYLE, settings.uiStylePreset.name)
+            .putString(KEY_ACCENT_COLOR, settings.accentColor.name)
+            .putString(KEY_GLASS_LEVEL, settings.glassLevel.name)
             .putBoolean(KEY_VERIFIED, settings.keyVerified)
             .putLong(KEY_LAST_SYNC, settings.lastSyncedAtMs ?: -1L)
             .putString(KEY_GITHUB_TOKEN, settings.githubToken.trim())
@@ -213,5 +228,8 @@ class StudioStorage(context: Context) {
         private const val KEY_CUSTOM_MODELS = "custom_models"
         private const val KEY_GITHUB_TOKEN = "github_token"
         private const val KEY_GITHUB_REPO = "github_repo"
+        private const val KEY_UI_STYLE = "ui_style_preset"
+        private const val KEY_ACCENT_COLOR = "accent_color"
+        private const val KEY_GLASS_LEVEL = "glass_level"
     }
 }

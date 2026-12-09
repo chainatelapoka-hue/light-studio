@@ -16,7 +16,10 @@ import com.example.data.ModelCategory
 import com.example.data.StreamEvent
 import com.example.data.StudioSettings
 import com.example.data.StudioStorage
+import com.example.ui.theme.AccentColorOption
+import com.example.ui.theme.GlassLevel
 import com.example.ui.theme.ThemePreference
+import com.example.ui.theme.UiStylePreset
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -372,6 +375,18 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
 
     fun updateThemePreference(theme: ThemePreference) {
         updateAndPersistSettings { it.copy(themePreference = theme) }
+    }
+
+    fun updateUiStylePreset(preset: UiStylePreset) {
+        updateAndPersistSettings { it.copy(uiStylePreset = preset) }
+    }
+
+    fun updateAccentColor(accent: AccentColorOption) {
+        updateAndPersistSettings { it.copy(accentColor = accent) }
+    }
+
+    fun updateGlassLevel(level: GlassLevel) {
+        updateAndPersistSettings { it.copy(glassLevel = level) }
     }
 
     fun updateGitHubConfig(token: String, repoName: String) {

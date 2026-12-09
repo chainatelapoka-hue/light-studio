@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.AiModelInfo
 import com.example.data.ModelCategory
+import com.example.ui.theme.LocalStudioStyle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -68,13 +69,15 @@ fun ModelPickerSheet(
     onAddCustomModel: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val style = LocalStudioStyle.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var customModelDraft by remember { mutableStateOf("") }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        shape = style.cardShape,
+        containerColor = style.barColor
     ) {
         Column(
             modifier = Modifier

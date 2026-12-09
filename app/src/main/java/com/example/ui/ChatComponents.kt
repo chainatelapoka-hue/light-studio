@@ -64,6 +64,8 @@ import com.example.data.AiModelInfo
 import com.example.data.AttachedImage
 import com.example.data.ChatMessage
 import com.example.data.MessageRole
+import com.example.ui.theme.LocalStudioStyle
+import com.example.ui.theme.UiStylePreset
 
 @Composable
 fun StudioTopBar(
@@ -75,9 +77,10 @@ fun StudioTopBar(
     onOpenApkBuilder: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
+    val style = LocalStudioStyle.current
     Surface(
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp
+        color = style.barColor,
+        tonalElevation = 0.dp
     ) {
         Column(modifier = Modifier.statusBarsPadding()) {
             Row(
@@ -102,13 +105,13 @@ fun StudioTopBar(
 
                 // Active model switcher pill
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+                    shape = style.pillShape,
+                    color = style.subtleFillColor,
+                    border = style.cardBorder,
                     modifier = Modifier
                         .weight(1f)
                         .height(40.dp)
-                        .clip(RoundedCornerShape(20.dp))
+                        .clip(style.pillShape)
                         .clickable(onClick = onOpenModelPicker)
                         .testTag("model_switcher_pill")
                 ) {
@@ -127,8 +130,14 @@ fun StudioTopBar(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = activeModel.displayName,
-                            style = MaterialTheme.typography.labelLarge,
+                            text = if (style.preset == UiStylePreset.LINUX) {
+                                "[${activeModel.id}]"
+                            } else {
+                                activeModel.displayName
+                            },
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = style.labelFontFamily
+                            ),
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -185,7 +194,7 @@ fun StudioTopBar(
                     )
                 }
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+            HorizontalDivider(color = style.borderColor)
         }
     }
 }
@@ -196,6 +205,7 @@ fun EmptySetupState(
     onOpenModelPicker: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val style = LocalStudioStyle.current
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -203,9 +213,9 @@ fun EmptySetupState(
         contentAlignment = Alignment.Center
     ) {
         Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)),
+            shape = style.cardShape,
+            color = style.cardColor,
+            border = style.cardBorder,
             modifier = Modifier.widthIn(max = 460.dp)
         ) {
             Column(
@@ -327,25 +337,25 @@ fun EmptyReadyState(
                 )
             }
             Spacer(modifier = Modifier.height(22.dp))
+            val style = LocalStudioStyle.current
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 starters.forEach { (prompt, label) ->
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(
-                            1.dp,
-                            MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
-                        ),
+                        shape = style.fieldShape,
+                        color = style.cardColor,
+                        border = style.cardBorder,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(style.fieldShape)
                             .clickable { onStarterClick(prompt) }
                     ) {
                         Text(
                             text = label,
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFamily = style.labelFontFamily
+                            ),
                             color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                         )
@@ -366,7 +376,13 @@ fun ChatMessageItem(
     onSendToApkBuilder: (String) -> Unit,
     onRegenerate: () -> Unit
 ) {
+    val style = LocalStudioStyle.current
     if (message.role == MessageRole.USER) {
+        val tailRadius = if (style.preset == UiStylePreset.WINDOWS || style.preset == UiStylePreset.LINUX) {
+            2.dp
+        } else {
+            4.dp
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -374,8 +390,16 @@ fun ChatMessageItem(
             horizontalArrangement = Arrangement.End
         ) {
             Surface(
-                shape = RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
+                shape = RoundedCornerShape(
+                    topStart = style.bubbleRadius,
+                    topEnd = style.bubbleRadius,
+                    bottomEnd = tailRadius,
+                    bottomStart = style.bubbleRadius
+                ),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(
+                    alpha = (style.glassLevel.surfaceAlpha + 0.18f).coerceAtMost(0.98f)
+                ),
+                border = BorderStroke(style.borderWidth, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
                 modifier = Modifier.widthIn(max = 520.dp)
             ) {
                 Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
@@ -398,9 +422,9 @@ fun ChatMessageItem(
         }
     } else {
         val bgColor = if (message.isError) {
-            MaterialTheme.colorScheme.errorContainer
+            MaterialTheme.colorScheme.errorContainer.copy(alpha = style.glassLevel.surfaceAlpha.coerceAtLeast(0.75f))
         } else {
-            MaterialTheme.colorScheme.surface
+            style.cardColor
         }
         val textColor = if (message.isError) {
             MaterialTheme.colorScheme.onErrorContainer
@@ -414,16 +438,13 @@ fun ChatMessageItem(
                 .padding(horizontal = 12.dp, vertical = 6.dp)
         ) {
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = style.cardShape,
                 color = bgColor,
-                border = BorderStroke(
-                    1.dp,
-                    if (message.isError) {
-                        MaterialTheme.colorScheme.error.copy(alpha = 0.4f)
-                    } else {
-                        MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
-                    }
-                ),
+                border = if (message.isError) {
+                    BorderStroke(style.borderWidth, MaterialTheme.colorScheme.error.copy(alpha = 0.45f))
+                } else {
+                    style.cardBorder
+                },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
@@ -446,7 +467,9 @@ fun ChatMessageItem(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = message.modelId ?: "Gemini",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = style.labelFontFamily
+                                ),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -575,9 +598,10 @@ fun ComposerBar(
     onSend: () -> Unit,
     onStop: () -> Unit
 ) {
+    val style = LocalStudioStyle.current
     Surface(
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 2.dp
+        color = style.barColor,
+        tonalElevation = 0.dp
     ) {
         Column(
             modifier = Modifier
@@ -585,7 +609,7 @@ fun ComposerBar(
                 .navigationBarsPadding()
                 .imePadding()
         ) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+            HorizontalDivider(color = style.borderColor)
 
             if (attachedImage != null) {
                 Row(
@@ -668,13 +692,13 @@ fun ComposerBar(
                         }
                     ),
                     colors = TextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        focusedContainerColor = style.subtleFillColor,
+                        unfocusedContainerColor = style.subtleFillColor,
                         focusedIndicatorColor = Color.Transparent,
                         unfocusedIndicatorColor = Color.Transparent,
                         disabledIndicatorColor = Color.Transparent
                     ),
-                    shape = RoundedCornerShape(22.dp),
+                    shape = style.fieldShape,
                     modifier = Modifier
                         .weight(1f)
                         .testTag("prompt_input_field")

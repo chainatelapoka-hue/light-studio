@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -46,6 +47,7 @@ import com.example.ui.StudioTopBar
 import com.example.ui.StudioUiState
 import com.example.ui.StudioViewModel
 import com.example.ui.theme.LiteStudioTheme
+import com.example.ui.theme.studioBackdrop
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,7 +58,12 @@ class MainActivity : ComponentActivity() {
             val builderViewModel: AppBuilderViewModel = viewModel()
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-            LiteStudioTheme(themePreference = uiState.settings.themePreference) {
+            LiteStudioTheme(
+                themePreference = uiState.settings.themePreference,
+                uiStylePreset = uiState.settings.uiStylePreset,
+                accentColor = uiState.settings.accentColor,
+                glassLevel = uiState.settings.glassLevel
+            ) {
                 LiteStudioApp(
                     uiState = uiState,
                     viewModel = viewModel,
@@ -96,12 +103,14 @@ private fun LiteStudioApp(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        containerColor = Color.Transparent,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .studioBackdrop()
                 .padding(innerPadding)
         ) {
             when (uiState.destination) {
@@ -117,6 +126,9 @@ private fun LiteStudioApp(
                         onStreamingChange = viewModel::updateStreamingEnabled,
                         onSaveHistoryChange = viewModel::updateSaveHistory,
                         onThemePreferenceChange = viewModel::updateThemePreference,
+                        onUiStylePresetChange = viewModel::updateUiStylePreset,
+                        onAccentColorChange = viewModel::updateAccentColor,
+                        onGlassLevelChange = viewModel::updateGlassLevel,
                         onClearAllHistory = viewModel::clearAllHistory,
                         onBack = { viewModel.navigateTo(StudioDestination.CHAT) }
                     )

@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.ChatSession
+import com.example.ui.theme.LocalStudioStyle
 import java.text.DateFormat
 import java.util.Date
 
@@ -48,12 +49,14 @@ fun HistorySheet(
     onDeleteSession: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val style = LocalStudioStyle.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        shape = style.cardShape,
+        containerColor = style.barColor
     ) {
         Column(
             modifier = Modifier

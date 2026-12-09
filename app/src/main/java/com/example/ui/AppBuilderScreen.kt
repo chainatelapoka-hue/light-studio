@@ -59,6 +59,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.example.R
 import com.example.builder.BuilderCodeMode
 import com.example.data.StudioSettings
+import com.example.ui.theme.LocalStudioStyle
 import java.util.Locale
 
 @Composable
@@ -87,6 +88,7 @@ fun AppBuilderScreen(
 
     BackHandler(onBack = onBack)
 
+    val style = LocalStudioStyle.current
     val context = LocalContext.current
     var tokenDraft by remember(settings.githubToken) { mutableStateOf(settings.githubToken) }
     var repoDraft by remember(settings.githubRepoName) { mutableStateOf(settings.githubRepoName) }
@@ -95,15 +97,14 @@ fun AppBuilderScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
             .navigationBarsPadding()
             .imePadding()
     ) {
         Surface(
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 1.dp
+            color = style.barColor,
+            tonalElevation = 0.dp
         ) {
-            Column {
+            Column(modifier = Modifier.statusBarsPadding()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -131,12 +132,14 @@ fun AppBuilderScreen(
                     )
                     Text(
                         text = settings.selectedModelId,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = style.labelFontFamily
+                        ),
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(end = 12.dp)
                     )
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                HorizontalDivider(color = style.borderColor)
             }
         }
 
@@ -150,9 +153,9 @@ fun AppBuilderScreen(
         ) {
             // 1. App Config & Code Generator Card
             Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
+                shape = style.cardShape,
+                color = style.cardColor,
+                border = style.cardBorder,
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 600.dp)
@@ -238,9 +241,9 @@ fun AppBuilderScreen(
 
             // 2. Code Editor + Instant In-App Preview Card
             Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
+                shape = style.cardShape,
+                color = style.cardColor,
+                border = style.cardBorder,
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 600.dp)
@@ -301,9 +304,9 @@ fun AppBuilderScreen(
 
             // 3. GitHub Cloud APK Build & Install Card
             Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
+                shape = style.cardShape,
+                color = style.cardColor,
+                border = style.cardBorder,
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 600.dp)

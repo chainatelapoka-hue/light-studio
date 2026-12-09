@@ -1,6 +1,9 @@
 package com.example.data
 
+import com.example.ui.theme.AccentColorOption
+import com.example.ui.theme.GlassLevel
 import com.example.ui.theme.ThemePreference
+import com.example.ui.theme.UiStylePreset
 
 enum class ModelCategory(val label: String) {
     ALL("All"),
@@ -65,6 +68,9 @@ data class StudioSettings(
     val streamingEnabled: Boolean = true,
     val saveHistory: Boolean = true,
     val themePreference: ThemePreference = ThemePreference.SYSTEM,
+    val uiStylePreset: UiStylePreset = UiStylePreset.ANDROID,
+    val accentColor: AccentColorOption = AccentColorOption.CYAN,
+    val glassLevel: GlassLevel = GlassLevel.FROSTED,
     val keyVerified: Boolean = false,
     val lastSyncedAtMs: Long? = null,
     val githubToken: String = "",

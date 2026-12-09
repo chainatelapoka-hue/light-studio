@@ -66,4 +66,18 @@ class StudioLogicTest {
         assertTrue(html.startsWith("<!DOCTYPE html>"))
         assertEquals("myexpense", AndroidRepoTemplate.sanitizeSlug("My Expense!"))
     }
+
+    @Test
+    fun `os themes, accent colors, and glass levels are properly configured`() {
+        assertEquals(4, com.example.ui.theme.UiStylePreset.entries.size)
+        assertEquals(6, com.example.ui.theme.AccentColorOption.entries.size)
+        assertTrue(
+            com.example.ui.theme.GlassLevel.ULTRA.surfaceAlpha <
+                com.example.ui.theme.GlassLevel.FROSTED.surfaceAlpha
+        )
+        assertTrue(
+            com.example.ui.theme.GlassLevel.FROSTED.surfaceAlpha <
+                com.example.ui.theme.GlassLevel.SOLID.surfaceAlpha
+        )
+    }
 }

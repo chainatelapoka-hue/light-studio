@@ -4,8 +4,12 @@ import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -21,10 +25,12 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -49,6 +55,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -59,9 +67,14 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.StudioSettings
+import com.example.ui.theme.AccentColorOption
+import com.example.ui.theme.GlassLevel
+import com.example.ui.theme.LocalStudioStyle
 import com.example.ui.theme.StatusVerifiedDark
 import com.example.ui.theme.StatusVerifiedLight
 import com.example.ui.theme.ThemePreference
+import com.example.ui.theme.UiStylePreset
+import com.example.ui.theme.accentSwatchColor
 import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -77,11 +90,15 @@ fun SettingsScreen(
     onStreamingChange: (Boolean) -> Unit,
     onSaveHistoryChange: (Boolean) -> Unit,
     onThemePreferenceChange: (ThemePreference) -> Unit,
+    onUiStylePresetChange: (UiStylePreset) -> Unit,
+    onAccentColorChange: (AccentColorOption) -> Unit,
+    onGlassLevelChange: (GlassLevel) -> Unit,
     onClearAllHistory: () -> Unit,
     onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
 
+    val style = LocalStudioStyle.current
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     var apiKeyDraft by remember(settings.apiKey) { mutableStateOf(settings.apiKey) }
@@ -89,24 +106,19 @@ fun SettingsScreen(
     var showClearConfirm by remember { mutableStateOf(false) }
 
     val tokenOptions = listOf(512, 1024, 2048, 4096, 8192)
-    val isDark = when (settings.themePreference) {
-        ThemePreference.DARK -> true
-        ThemePreference.LIGHT -> false
-        ThemePreference.SYSTEM -> isSystemInDarkTheme()
-    }
+    val isDark = style.isDark
     val verifiedColor = if (isDark) StatusVerifiedDark else StatusVerifiedLight
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
             .navigationBarsPadding()
     ) {
         Surface(
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 1.dp
+            color = style.barColor,
+            tonalElevation = 0.dp
         ) {
-            Column {
+            Column(modifier = Modifier.statusBarsPadding()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -132,7 +144,7 @@ fun SettingsScreen(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+                HorizontalDivider(color = style.borderColor)
             }
         }
 
@@ -146,9 +158,9 @@ fun SettingsScreen(
         ) {
             // 1. Google AI Studio API Key Card
             Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
+                shape = style.cardShape,
+                color = style.cardColor,
+                border = style.cardBorder,
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 600.dp)
@@ -300,9 +312,9 @@ fun SettingsScreen(
 
             // 2. Generation Parameters Card
             Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
+                shape = style.cardShape,
+                color = style.cardColor,
+                border = style.cardBorder,
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 600.dp)
@@ -411,22 +423,149 @@ fun SettingsScreen(
                 }
             }
 
-            // 3. Appearance & Lightweight Storage Card
+            // 3. Transparent OS Themes & Color Palette Card
             Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
+                shape = style.cardShape,
+                color = style.cardColor,
+                border = style.cardBorder,
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 600.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = stringResource(R.string.theme_label),
+                        text = "OS UI Theme (Translucent)",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(8.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        UiStylePreset.entries.forEach { preset ->
+                            val selected = settings.uiStylePreset == preset
+                            Surface(
+                                shape = style.fieldShape,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
+                                } else {
+                                    style.subtleFillColor
+                                },
+                                border = BorderStroke(
+                                    width = if (selected) 1.5.dp else 1.dp,
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        style.borderColor
+                                    }
+                                ),
+                                modifier = Modifier
+                                    .clip(style.fieldShape)
+                                    .clickable { onUiStylePresetChange(preset) }
+                                    .testTag("os_theme_${preset.name.lowercase()}")
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                                ) {
+                                    Text(
+                                        text = preset.label,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = if (selected) {
+                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
+                                        }
+                                    )
+                                    Text(
+                                        text = preset.subtitle,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Text(
+                        text = "Glass Transparency",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        GlassLevel.entries.forEach { level ->
+                            FilterChip(
+                                selected = settings.glassLevel == level,
+                                onClick = { onGlassLevelChange(level) },
+                                label = { Text(level.label) },
+                                modifier = Modifier.testTag("glass_level_${level.name.lowercase()}")
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Text(
+                        text = "Color Accent",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        AccentColorOption.entries.forEach { accent ->
+                            val swatch = accentSwatchColor(accent, isDark)
+                            val selected = settings.accentColor == accent
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .clickable { onAccentColorChange(accent) }
+                                    .testTag("accent_color_${accent.name.lowercase()}")
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .background(swatch)
+                                        .border(
+                                            width = if (selected) 2.5.dp else 1.dp,
+                                            color = if (selected) {
+                                                MaterialTheme.colorScheme.onSurface
+                                            } else {
+                                                Color.White.copy(alpha = 0.45f)
+                                            },
+                                            shape = CircleShape
+                                        )
+                                ) {
+                                    if (selected) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Check,
+                                            contentDescription = accent.label,
+                                            tint = if (isDark) Color(0xFF090E1A) else Color.White,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Text(
+                        text = stringResource(R.string.theme_label),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(
                             ThemePreference.SYSTEM to "System",
