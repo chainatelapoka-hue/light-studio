@@ -1,0 +1,6 @@
+{
+  "name": "Lite Studio",
+  "description": "Lightweight Google AI Studio client with custom API key settings and free Gemini model switching.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
