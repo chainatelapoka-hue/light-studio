@@ -38,7 +38,11 @@ class StudioStorage(context: Context) {
             saveHistory = prefs.getBoolean(KEY_SAVE_HISTORY, true),
             themePreference = theme,
             keyVerified = prefs.getBoolean(KEY_VERIFIED, false),
-            lastSyncedAtMs = lastSync
+            lastSyncedAtMs = lastSync,
+            githubToken = prefs.getString(KEY_GITHUB_TOKEN, "").orEmpty(),
+            githubRepoName = prefs.getString(KEY_GITHUB_REPO, "lite-studio-apps")
+                .orEmpty()
+                .ifBlank { "lite-studio-apps" }
         )
     }
 
@@ -54,6 +58,8 @@ class StudioStorage(context: Context) {
             .putString(KEY_THEME, settings.themePreference.name)
             .putBoolean(KEY_VERIFIED, settings.keyVerified)
             .putLong(KEY_LAST_SYNC, settings.lastSyncedAtMs ?: -1L)
+            .putString(KEY_GITHUB_TOKEN, settings.githubToken.trim())
+            .putString(KEY_GITHUB_REPO, settings.githubRepoName.trim().ifBlank { "lite-studio-apps" })
             .apply()
     }
 
@@ -205,5 +211,7 @@ class StudioStorage(context: Context) {
         private const val KEY_LAST_SYNC = "last_sync"
         private const val KEY_SYNCED_MODELS = "synced_models"
         private const val KEY_CUSTOM_MODELS = "custom_models"
+        private const val KEY_GITHUB_TOKEN = "github_token"
+        private const val KEY_GITHUB_REPO = "github_repo"
     }
 }

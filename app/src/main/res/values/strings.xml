@@ -39,4 +39,8 @@
     <string name="sync_models">Sync Live Models</string>
     <string name="custom_model_hint">Add custom model ID (e.g. gemini-2.5-flash)</string>
     <string name="copied_toast">Copied to clipboard</string>
+    <string name="cd_apk_builder">Code to APK builder</string>
+    <string name="builder_title">Code to APK Builder</string>
+    <string name="cd_preview_app">Preview generated app</string>
+    <string name="cd_close_preview">Close preview</string>
 </resources>

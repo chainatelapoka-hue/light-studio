@@ -72,6 +72,7 @@ fun StudioTopBar(
     onNewChat: () -> Unit,
     onOpenModelPicker: () -> Unit,
     onOpenHistory: () -> Unit,
+    onOpenApkBuilder: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
     Surface(
@@ -156,6 +157,19 @@ fun StudioTopBar(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                }
+
+                IconButton(
+                    onClick = onOpenApkBuilder,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("apk_builder_button")
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_apk_build),
+                        contentDescription = stringResource(R.string.cd_apk_builder),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
                 }
 
                 IconButton(
@@ -349,6 +363,7 @@ fun ChatMessageItem(
     isGenerating: Boolean,
     isThinking: Boolean,
     onCopy: (String) -> Unit,
+    onSendToApkBuilder: (String) -> Unit,
     onRegenerate: () -> Unit
 ) {
     if (message.role == MessageRole.USER) {
@@ -473,10 +488,45 @@ fun ChatMessageItem(
 
                     if (message.text.isNotBlank() && (!isLastModelMessage || !isGenerating)) {
                         Spacer(modifier = Modifier.height(6.dp))
+                        val looksLikeCode = !message.isError && (
+                            message.text.contains("```") ||
+                                message.text.contains("<html", ignoreCase = true) ||
+                                message.text.contains("@Composable")
+                        )
                         Row(
                             horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth()
                         ) {
+                            if (looksLikeCode) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .clickable { onSendToApkBuilder(message.text) }
+                                        .testTag("send_to_apk_builder_button")
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_apk_build),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            text = "To APK",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.width(4.dp))
+                            }
                             IconButton(
                                 onClick = { onCopy(message.text) },
                                 modifier = Modifier

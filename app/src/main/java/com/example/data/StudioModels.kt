@@ -66,7 +66,9 @@ data class StudioSettings(
     val saveHistory: Boolean = true,
     val themePreference: ThemePreference = ThemePreference.SYSTEM,
     val keyVerified: Boolean = false,
-    val lastSyncedAtMs: Long? = null
+    val lastSyncedAtMs: Long? = null,
+    val githubToken: String = "",
+    val githubRepoName: String = "lite-studio-apps"
 )
 
 sealed interface StreamEvent {

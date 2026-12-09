@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 
 enum class StudioDestination {
-    CHAT, SETTINGS
+    CHAT, SETTINGS, BUILDER
 }
 
 sealed interface KeyVerificationState {
@@ -372,6 +372,15 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
 
     fun updateThemePreference(theme: ThemePreference) {
         updateAndPersistSettings { it.copy(themePreference = theme) }
+    }
+
+    fun updateGitHubConfig(token: String, repoName: String) {
+        updateAndPersistSettings {
+            it.copy(
+                githubToken = token.trim(),
+                githubRepoName = repoName.trim().ifBlank { "lite-studio-apps" }
+            )
+        }
     }
 
     private fun updateAndPersistSettings(transform: (StudioSettings) -> StudioSettings) {

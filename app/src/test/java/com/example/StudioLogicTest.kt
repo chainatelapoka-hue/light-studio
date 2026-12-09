@@ -1,5 +1,7 @@
 package com.example
 
+import com.example.builder.AndroidRepoTemplate
+import com.example.builder.BuilderCodeMode
 import com.example.data.AiModelInfo
 import com.example.data.FreeModelCatalog
 import com.example.data.ModelCategory
@@ -49,5 +51,19 @@ class StudioLogicTest {
         val thousand = million.copy(id = "k1", inputTokenLimit = 131_072)
         assertEquals("1M ctx", million.formattedContextLimit())
         assertEquals("131K ctx", thousand.formattedContextLimit())
+    }
+
+    @Test
+    fun `buildProjectFiles places workflow yaml last and extracts fenced html`() {
+        val fenced = "```html\n<!DOCTYPE html><html><body>Hi</body></html>\n```"
+        val files = AndroidRepoTemplate.buildProjectFiles(
+            appName = "My Expense!",
+            mode = BuilderCodeMode.WEB_APP,
+            code = fenced
+        )
+        assertEquals(".github/workflows/build-apk.yml", files.last().path)
+        val html = files.first { it.path == "app/src/main/assets/index.html" }.content
+        assertTrue(html.startsWith("<!DOCTYPE html>"))
+        assertEquals("myexpense", AndroidRepoTemplate.sanitizeSlug("My Expense!"))
     }
 }

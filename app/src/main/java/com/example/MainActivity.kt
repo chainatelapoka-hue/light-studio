@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.MessageRole
+import com.example.ui.AppBuilderScreen
+import com.example.ui.AppBuilderViewModel
 import com.example.ui.ChatMessageItem
 import com.example.ui.ComposerBar
 import com.example.ui.EmptyReadyState
@@ -51,12 +53,14 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val viewModel: StudioViewModel = viewModel()
+            val builderViewModel: AppBuilderViewModel = viewModel()
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
             LiteStudioTheme(themePreference = uiState.settings.themePreference) {
                 LiteStudioApp(
                     uiState = uiState,
-                    viewModel = viewModel
+                    viewModel = viewModel,
+                    builderViewModel = builderViewModel
                 )
             }
         }
@@ -66,8 +70,10 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun LiteStudioApp(
     uiState: StudioUiState,
-    viewModel: StudioViewModel
+    viewModel: StudioViewModel,
+    builderViewModel: AppBuilderViewModel
 ) {
+    val builderState by builderViewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val clipboard = LocalClipboardManager.current
     val copiedMsg = stringResource(R.string.copied_toast)
@@ -116,12 +122,37 @@ private fun LiteStudioApp(
                     )
                 }
 
+                StudioDestination.BUILDER -> {
+                    AppBuilderScreen(
+                        builderState = builderState,
+                        settings = uiState.settings,
+                        onUpdateAppName = builderViewModel::updateAppName,
+                        onUpdateMode = builderViewModel::updateMode,
+                        onUpdatePrompt = builderViewModel::updateAppPrompt,
+                        onUpdateCode = builderViewModel::updateCodeText,
+                        onGenerateCode = {
+                            builderViewModel.generateCodeWithAi(
+                                apiKey = uiState.settings.apiKey,
+                                modelId = uiState.settings.selectedModelId
+                            )
+                        },
+                        onTogglePreview = builderViewModel::setShowLivePreview,
+                        onSaveGitHubConfig = viewModel::updateGitHubConfig,
+                        onBuildApk = { token, repo ->
+                            builderViewModel.buildApkOnGitHub(token, repo)
+                        },
+                        onCancelBuild = builderViewModel::cancelBuildPolling,
+                        onBack = { viewModel.navigateTo(StudioDestination.CHAT) }
+                    )
+                }
+
                 StudioDestination.CHAT -> {
                     ChatWorkspaceScreen(
                         uiState = uiState,
                         onNewChat = viewModel::startNewChat,
                         onOpenModelPicker = { viewModel.setShowModelPicker(true) },
                         onOpenHistory = { viewModel.setShowHistorySheet(true) },
+                        onOpenApkBuilder = { viewModel.navigateTo(StudioDestination.BUILDER) },
                         onOpenSettings = { viewModel.navigateTo(StudioDestination.SETTINGS) },
                         onStarterClick = { prompt -> viewModel.sendPrompt(prompt) },
                         onPromptChange = viewModel::updatePromptInput,
@@ -136,6 +167,10 @@ private fun LiteStudioApp(
                         onCopyText = { text ->
                             clipboard.setText(AnnotatedString(text))
                             viewModel.showMessage(copiedMsg)
+                        },
+                        onSendToApkBuilder = { code ->
+                            builderViewModel.importCodeFromChat(code)
+                            viewModel.navigateTo(StudioDestination.BUILDER)
                         },
                         onRegenerate = viewModel::regenerateLastResponse
                     )
@@ -178,6 +213,7 @@ private fun ChatWorkspaceScreen(
     onNewChat: () -> Unit,
     onOpenModelPicker: () -> Unit,
     onOpenHistory: () -> Unit,
+    onOpenApkBuilder: () -> Unit,
     onOpenSettings: () -> Unit,
     onStarterClick: (String) -> Unit,
     onPromptChange: (String) -> Unit,
@@ -186,6 +222,7 @@ private fun ChatWorkspaceScreen(
     onSend: () -> Unit,
     onStop: () -> Unit,
     onCopyText: (String) -> Unit,
+    onSendToApkBuilder: (String) -> Unit,
     onRegenerate: () -> Unit
 ) {
     val listState = rememberLazyListState()
@@ -204,6 +241,7 @@ private fun ChatWorkspaceScreen(
             onNewChat = onNewChat,
             onOpenModelPicker = onOpenModelPicker,
             onOpenHistory = onOpenHistory,
+            onOpenApkBuilder = onOpenApkBuilder,
             onOpenSettings = onOpenSettings
         )
 
@@ -244,6 +282,7 @@ private fun ChatWorkspaceScreen(
                             isGenerating = uiState.isGenerating,
                             isThinking = uiState.isThinking,
                             onCopy = onCopyText,
+                            onSendToApkBuilder = onSendToApkBuilder,
                             onRegenerate = onRegenerate
                         )
                     }
